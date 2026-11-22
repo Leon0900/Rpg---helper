@@ -45,6 +45,14 @@ button.off{opacity:.4}
 .fm{background:var(--bg);border:1px solid var(--ln);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .fm label{display:block;margin-top:10px;color:var(--mu);font-size:.9rem}
 .fm input,.fm select,.fm textarea{width:100%;font:inherit;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:9px;margin-top:3px}
+.fm label[hidden]{display:none}
+.x{position:relative;display:inline-block}.x::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:var(--xc);transform:rotate(-40deg);border-radius:1px}
+.pk{border:1px solid var(--ln)!important;border-radius:10px;padding:8px!important;margin-top:6px;cursor:pointer}.pk.on{border:2px solid var(--bl)!important;background:#2c3566}
+.ch svg{width:15px;height:15px}
+.ch{padding:3px 10px;min-height:30px;border-radius:999px;font-size:.82rem;border:0;display:inline-flex;align-items:center;gap:5px}
+.sd{background:#4a2430;color:#ffb3ad}.sw{background:#4a3b1c;color:#f6cf86}.sn{background:#2c3566;color:#c9d2ff}
+.ar{color:var(--bl);font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.ar svg{display:block}
 .fm .pv[hidden]{display:none}
 .fm .pv{width:64px;height:64px;object-fit:cover;border-radius:8px;display:block;margin-top:6px}
 .fm .row button{flex:1}
@@ -63,7 +71,20 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let S=ld(K,{chars:[],mons:[],tpl:[],log:[],round:1}),H=ld(K+'h',[]),tab='p',open=new Set(),IM={};
 const MX={hp:'maxHp',mp:'maxMp'};
-const eff=(e,k)=>(+e[k]||0)+(e.items||[]).filter(i=>i.on).reduce((a,i)=>a+(+i[k]||0),0);
+const eff=(e,k)=>{let v=(+e[k]||0)+(e.items||[]).filter(i=>i.on).reduce((a,i)=>a+(+i[k]||0),0);if(k=='armor')v=Math.max(0,v-(e.st||[]).filter(t=>t.k=='armbreak').reduce((a,t)=>a+t.v,0));return v};
+const IC=(d,c)=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const FL='<path d="M12 3c.5 3 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1.2-3.2 2.5-4.3.2 1.4.8 2.3 1.8 2.8C11 8.5 11 5.5 12 3z"/>';
+const SP={bleed:{n:'เลือดออก',i:IC('<path d="M12 3C12 3 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 3 12 3z"/>','#ef7b72'),c:'sd',hp:1},
+wet:{n:'เปียกน้ำ',i:IC('<path d="M8 10C8 10 4 14.5 4 17a4 4 0 0 0 8 0C12 14.5 8 10 8 10z"/><path d="M16 4C16 4 13.5 7 13.5 8.8a2.5 2.5 0 0 0 5 0C18.5 7 16 4 16 4z"/>','#6aa0ee'),c:'sn'},
+frozen:{n:'แช่แข็ง',i:IC('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>','#6aa0ee'),c:'sw'},
+still:{n:'หยุดนิ่ง',i:IC('<path d="M8 20v-7a4 4 0 0 1 8 0v7M6 20h12M12 3v1M3 12h1M20 12h1M5.6 5.6l.7.7M18.4 5.6l-.7.7"/>','#f0b252'),c:'sw'},
+burn:{n:'ไฟไหม้',i:IC(FL,'#ef7b72'),c:'sd',hp:1},
+poison:{n:'พิษ',i:IC('<path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="3"/>','#6bbf59'),c:'sd',hp:1},
+armbreak:{n:'เกราะแตก',i:IC('<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="M4 4l16 16"/>','#f0b252'),c:'sn'},
+seal:{n:'ผนึกเวท',i:IC(FL+'<path d="M4 4l16 16"/>','#a66bff'),c:'sw'}};
+const SKO=[['','ไม่มี'],...Object.keys(SP).map(k=>[k,SP[k].n])];
+const stc=x=>{const P=SP[x.sk];return P?`<span class="ch ${P.c}" style="min-height:0;padding:1px 8px;font-size:.75rem">${P.i} ${P.n} ${Math.max(1,+x.sn||3)}</span>`:''};
+const has=(e,k)=>(e.st||[]).some(t=>t.k==k);
 const now=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
 function sv(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('พื้นที่เต็ม ลองใช้รูปน้อยลงหรือส่งออกไฟล์สำรอง')}
  try{localStorage.setItem(K+'h',JSON.stringify(H))}catch(e){try{localStorage.removeItem(K+'h')}catch(_){}}}
@@ -77,19 +98,29 @@ function form(title,fs,cb){
   :f.t=='area'?`<textarea rows="3" data-k="${f.k}">${esc(f.v)}</textarea>`
   :f.t=='sel'?`<select data-k="${f.k}">${f.o.map(([v,l])=>`<option value="${v}" ${v==f.v?'selected':''}>${l}</option>`).join('')}</select>`
   :`<input data-k="${f.k}" type="${f.t||'text'}" ${f.t=='number'?'inputmode="decimal" step="any"':''} value="${esc(f.v)}">`;
- const d=$('#dlg');d.innerHTML=`<div class="fm"><h3>${title}</h3>${fs.map(f=>`<label>${f.l}${fl(f)}</label>`).join('')}<div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">บันทึก</button></div></div>`;
+ const d=$('#dlg');d.innerHTML=`<div class="fm"><h3>${title}</h3>${fs.map(f=>`<label ${f.g?`data-g="${f.g}"`:''}>${f.l}${fl(f)}</label>`).join('')}<div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">บันทึก</button></div></div>`;
  d.classList.add('on');
+ const ks=d.querySelector('[data-k=kind]');if(ks){const tg=()=>d.querySelectorAll('[data-g]').forEach(l=>l.hidden=l.dataset.g!=ks.value);ks.onchange=tg;tg()}
  d.querySelectorAll('[data-im]').forEach(i=>i.onchange=()=>{if(!i.files[0])return;toast('กำลังอ่านรูป...');rs(i.files[0],u=>{IM[i.dataset.im]=u;const p=$('#pv-'+i.dataset.im);p.src=u;p.hidden=false;toast('เลือกรูปแล้ว กด บันทึก')})});
  $('#fx').onclick=()=>d.classList.remove('on');
  $('#fo').onclick=()=>{const v={};d.querySelectorAll('[data-k]').forEach(i=>v[i.dataset.k]=i.type=='number'?(parseFloat(i.value)||0):i.value);Object.assign(v,IM);d.querySelectorAll('[data-u]').forEach(i=>{if(i.value.trim())v[i.dataset.u]=i.value.trim()});
   if('name' in v&&!v.name.trim())return toast('กรุณาใส่ชื่อ');d.classList.remove('on');cb(v)}}
+function addSt(e,kind,n,v){e.st=e.st||[];const t=e.st.find(x=>x.k==kind);if(t){t.n=Math.max(t.n,n);if(kind=='bleed')t.v+=v}else e.st.push({k:kind,n,v});if(kind=='wet')e.st=e.st.filter(x=>x.k!='burn')}
+function pick(sub,cb){const L=[...S.mons.map(e=>['มอนสเตอร์',e]),...S.chars.map(e=>['ตัวละคร',e])];if(!L.length)return toast('ยังไม่มีเป้าหมาย เพิ่มตัวละครหรือมอนสเตอร์ก่อน');
+ let sel=null,g='';const d=$('#dlg');
+ d.innerHTML=`<div class="fm"><h3>เลือกเป้าหมาย</h3><small style="color:var(--mu);display:flex;align-items:center;gap:5px;flex-wrap:wrap">${sub}</small>${L.map(([t,e],i)=>`${t!=g&&(g=t)?`<label>${t}</label>`:''}<div class="it pk" data-p="${i}">${av(e)}<div class="gr"><b>${esc(e.name)}</b><small>HP ${e.hp}/${eff(e,'maxHp')}</small></div></div>`).join('')}<div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">ยืนยัน</button></div></div>`;
+ d.classList.add('on');
+ d.querySelectorAll('.pk').forEach(r=>r.onclick=()=>{d.querySelectorAll('.pk').forEach(x=>x.classList.remove('on'));r.classList.add('on');sel=L[+r.dataset.p][1]});
+ $('#fx').onclick=()=>d.classList.remove('on');
+ $('#fo').onclick=()=>{if(!sel)return toast('เลือกเป้าหมายก่อน');d.classList.remove('on');cb(sel)}}
 function cf(m,cb){const d=$('#dlg');d.innerHTML=`<div class="fm"><h3>${esc(m)}</h3><div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">ยืนยัน</button></div></div>`;d.classList.add('on');$('#fx').onclick=()=>d.classList.remove('on');$('#fo').onclick=()=>{d.classList.remove('on');cb()}}
 function ask(t,cb){form(t,[{k:'v',l:'ตัวเลข',t:'number',v:''}],r=>cb(r.v))}
-const fsOf=(a,o)=>a.map(([k,l,t,x])=>({k,l,t,o:x,v:o[k]}));
+const fsOf=(a,o)=>a.map(([k,l,t,x,g])=>({k,l,t,o:x,v:o[k],g}));
 const EF=[['name','ชื่อ'],['img','รูปภาพ','img'],['hp','HP ปัจจุบัน','number'],['maxHp','HP สูงสุด','number'],['mp','MP ปัจจุบัน','number'],['maxMp','MP สูงสุด','number'],['armor','เกราะ','number'],['atk','พลังโจมตี','number']];
 const MF=[...EF,['text','ความสามารถพิเศษ','area']];
-const CF=[['name','ชื่อการ์ด'],['img','รูปภาพ','img'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['type','ประเภท','sel',[['digital','การ์ดดิจิทัล'],['real','การ์ดจริง']]]];
-const IF=[['name','ชื่อไอเท็ม'],['kind','ชนิด','sel',[['stat','เพิ่มค่าสถานะ'],['special','ความสามารถพิเศษ']]],['maxHp','+ HP สูงสุด','number'],['maxMp','+ MP สูงสุด','number'],['armor','+ เกราะ','number'],['atk','+ พลังโจมตี','number'],['text','คำอธิบาย / ความสามารถ','area']];
+const CF=[['name','ชื่อการ์ด'],['img','รูปภาพ','img'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number'],['type','ประเภท','sel',[['digital','การ์ดดิจิทัล'],['real','การ์ดจริง']]]];
+const IF=[['name','ชื่อไอเท็ม'],['img','รูปภาพ','img'],['kind','ชนิด','sel',[['stat','เพิ่มค่าสถานะ (สวมใส่/ถอด)'],['special','ความสามารถพิเศษ (ใช้เหมือนการ์ดเวทมนต์)']]],['maxHp','+ HP สูงสุด','number',null,'stat'],['maxMp','+ MP สูงสุด','number',null,'stat'],['armor','+ เกราะ','number',null,'stat'],['atk','+ พลังโจมตี','number',null,'stat'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)','text',null,'special'],['cost','ค่าใช้ MP','number',null,'special'],['cd','คูลดาวน์ (เทิร์น)','number',null,'special'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO,'special'],['sn','จำนวนเทิร์นของสถานะ','number',null,'special'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number',null,'special'],['text','คำอธิบาย','area']];
+const MVF=[['name','ชื่อท่า'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number']];
 const E=d=>(d.k=='m'?S.mons:S.chars).find(x=>x.id==d.c);
 const num=p=>{if(p===null)return null;const v=parseFloat(p);return isNaN(v)?null:v};
 const fit=e=>{e.hp=Math.min(e.hp,eff(e,'maxHp'));e.mp=Math.min(e.mp,eff(e,'maxMp'))};
@@ -102,37 +133,51 @@ const A={
  del(d){const e=E(d);cf(`ลบ "${e.name}" ใช่หรือไม่? (ย้อนกลับได้ด้วยปุ่ม ย้อน)`,()=>act('ลบ '+e.name,()=>{const L=d.k=='m'?S.mons:S.chars;L.splice(L.indexOf(e),1)}))},
  dmg(d){const e=E(d),a=eff(e,'armor');ask(`ดาเมจที่ได้รับ (เกราะ ${a} จะหักให้อัตโนมัติ)`,v=>{const r=Math.max(0,v-a);act(`${e.name} รับดาเมจ ${v} (เกราะกัน ${v-r}) เสีย HP ${Math.min(r,e.hp)}`,()=>{e.hp=Math.max(0,e.hp-r)})})},
  adj(d){const e=E(d),f=d.f,F=f.toUpperCase();form('ปรับ '+F,[{k:'v',l:'จำนวน',t:'number',v:''},{k:'op',l:'การปรับ',t:'sel',o:[['+','เพิ่ม'],['-','ลด']],v:'+'}],r=>{const v=r.op=='-'?-r.v:r.v;act(`${e.name} ${F} ${v>0?'+':''}${v}`,()=>{e[f]=Math.max(0,Math.min(eff(e,MX[f]),e[f]+v))})})},
- tpl(d){const e=E(d);act('บันทึกแม่แบบ '+e.name,()=>{const {id,...t}=e;t.hp=t.maxHp;t.mp=t.maxMp;S.tpl.push({...t,name:e.name.replace(/ #\d+$/,''),id:uid()})})},
- sp(d){const t=S.tpl.find(x=>x.id==d.i);act('เรียก '+t.name+' ลงสนาม',()=>{const {id,...m}=t;S.mons.push({...m,name:nm(t.name,S.mons),id:uid()})})},
+ tpl(d){const e=E(d);act('บันทึกแม่แบบ '+e.name,()=>{const t=JSON.parse(JSON.stringify(e));delete t.id;t.hp=t.maxHp;t.mp=t.maxMp;t.st=[];(t.moves||[]).forEach(v=>v.left=0);S.tpl.push({...t,name:e.name.replace(/ #\d+$/,''),id:uid()})})},
+ sp(d){const t=S.tpl.find(x=>x.id==d.i);act('เรียก '+t.name+' ลงสนาม',()=>{const m=JSON.parse(JSON.stringify(t));delete m.id;S.mons.push({...m,name:nm(t.name,S.mons),id:uid()})})},
  dt(d){const t=S.tpl.find(x=>x.id==d.i);cf(`ลบแม่แบบ "${t.name}"?`,()=>act('ลบแม่แบบ '+t.name,()=>S.tpl.splice(S.tpl.indexOf(t),1)))},
- ak(d){const c=E(d);form('การ์ดใหม่',fsOf(CF,{name:'',dmg:'1',cost:0,cd:0,type:'digital'}),v=>act(`${c.name} เพิ่มการ์ด ${v.name}`,()=>c.cards.push({...v,id:uid(),left:0})))},
+ ak(d){const c=E(d);form('การ์ดใหม่',fsOf(CF,{name:'',dmg:'1',cost:0,cd:0,type:'digital',sk:'',sn:3,sv:1}),v=>act(`${c.name} เพิ่มการ์ด ${v.name}`,()=>c.cards.push({...v,id:uid(),left:0})))},
  ek(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);form('แก้ไขการ์ด',fsOf(CF,k),v=>act('แก้ไขการ์ด '+k.name,()=>{Object.assign(k,v);k.left=Math.min(k.left,k.cd)}))},
  dk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);cf(`ลบการ์ด "${k.name}"?`,()=>act(`${c.name} ลบการ์ด ${k.name}`,()=>c.cards.splice(c.cards.indexOf(k),1)))},
- uk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);if(k.left>0)return toast(`ติดคูลดาวน์อีก ${k.left} เทิร์น`);if(c.mp<k.cost)return toast(`MP ไม่พอ (ต้องใช้ ${k.cost} มี ${c.mp})`);
-  act(`${c.name} ใช้การ์ด ${k.name} (ดาเมจ ${k.dmg}, MP -${k.cost})`,()=>{c.mp-=k.cost;k.left=k.cd})},
- ai(d){const c=E(d);form('ไอเท็มใหม่',fsOf(IF,{name:'',kind:'stat',maxHp:0,maxMp:0,armor:0,atk:0,text:''}),v=>act(`${c.name} เพิ่มไอเท็ม ${v.name}`,()=>c.items.push({...v,id:uid(),on:false})))},
- ei(d){const c=E(d),i=c.items.find(x=>x.id==d.i);form('แก้ไขไอเท็ม',fsOf(IF,i),v=>act('แก้ไขไอเท็ม '+i.name,()=>{Object.assign(i,v);fit(c)}))},
+ uk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);if(has(c,'frozen'))return toast('ติดสถานะแช่แข็ง ใช้การ์ดไม่ได้');if(k.left>0)return toast(`ติดคูลดาวน์อีก ${k.left} เทิร์น`);if(c.mp<k.cost)return toast(`MP ไม่พอ (ต้องใช้ ${k.cost} มี ${c.mp})`);
+  const ss=SP[k.sk],n=Math.max(1,+k.sn||3),go=t=>act(`${c.name} ใช้การ์ด ${k.name} (ดาเมจ ${k.dmg}, MP -${k.cost})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{c.mp-=k.cost;k.left=k.cd;if(t)addSt(t,k.sk,n,+k.sv||1)});
+  ss?pick(`${esc(k.name)} | ดาเมจ ${esc(k.dmg)} | MP -${k.cost} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
+ ai(d){const c=E(d);form('ไอเท็มใหม่',fsOf(IF,{name:'',img:'',kind:'stat',maxHp:0,maxMp:0,armor:0,atk:0,dmg:'',cost:0,cd:0,sk:'',sn:3,sv:1,text:''}),v=>act(`${c.name} เพิ่มไอเท็ม ${v.name}`,()=>c.items.push({...v,id:uid(),on:false,left:0})))},
+ ei(d){const c=E(d),i=c.items.find(x=>x.id==d.i);form('แก้ไขไอเท็ม',fsOf(IF,i),v=>act('แก้ไขไอเท็ม '+i.name,()=>{Object.assign(i,v);i.left=Math.min(i.left||0,+i.cd||0);fit(c)}))},
  di(d){const c=E(d),i=c.items.find(x=>x.id==d.i);cf(`ลบไอเท็ม "${i.name}"?`,()=>act(`${c.name} ลบไอเท็ม ${i.name}`,()=>{c.items.splice(c.items.indexOf(i),1);fit(c)}))},
  wi(d){const c=E(d),i=c.items.find(x=>x.id==d.i);act(`${c.name} ${i.on?'ถอด':'สวมใส่'} ${i.name}`,()=>{i.on=!i.on;fit(c)})},
+ us(d){const c=E(d),i=c.items.find(x=>x.id==d.i),m=+i.cost||0;if(has(c,'frozen'))return toast('ติดสถานะแช่แข็ง ใช้ไม่ได้');if(has(c,'seal'))return toast('ติดสถานะผนึกเวท ใช้ความสามารถพิเศษไม่ได้');if((i.left||0)>0)return toast(`ติดคูลดาวน์อีก ${i.left} เทิร์น`);if(c.mp<m)return toast(`MP ไม่พอ (ต้องใช้ ${m} มี ${c.mp})`);
+  const ss=SP[i.sk],n=Math.max(1,+i.sn||3),go=t=>act(`${c.name} ใช้ความสามารถ ${i.name} (ดาเมจ ${i.dmg||'-'}, MP -${m})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{c.mp-=m;i.left=+i.cd||0;if(t)addSt(t,i.sk,n,+i.sv||1)});
+  ss?pick(`${esc(i.name)} | ดาเมจ ${esc(i.dmg||'-')} | MP -${m} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
+ as(d){const e=E(d);form('เพิ่มสถานะให้ '+esc(e.name),[{k:'kind',l:'สถานะ',t:'sel',o:Object.keys(SP).map(k=>[k,SP[k].n]),v:'bleed'},{k:'n',l:'จำนวนเทิร์น',t:'number',v:3},{k:'v',l:'ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด ใช้กับเลือดออก ไฟไหม้ พิษ เกราะแตก)',t:'number',v:1}],r=>{const P=SP[r.kind],n=Math.max(1,r.n);act(`${e.name} ติดสถานะ${P.n} ${n} เทิร์น`,()=>{e.st=e.st||[];const t=e.st.find(x=>x.k==r.kind);if(t){t.n=Math.max(t.n,n);if(r.kind=='bleed')t.v+=r.v}else e.st.push({k:r.kind,n,v:r.v});if(r.kind=='wet')e.st=e.st.filter(x=>x.k!='burn')})})},
+ rs(d){const e=E(d),P=SP[d.i];cf(`เอาสถานะ "${P.n}" ออกจาก ${e.name}?`,()=>act(`${e.name} หายจากสถานะ${P.n}`,()=>{e.st=e.st.filter(x=>x.k!=d.i)}))},
+ mvadd(d){const e=E(d);form('ท่าใหม่ของ '+esc(e.name),fsOf(MVF,{name:'',dmg:'1',cost:0,cd:0,sk:'',sn:3,sv:1}),v=>act(`${e.name} เพิ่มท่า ${v.name}`,()=>{(e.moves=e.moves||[]).push({...v,id:uid(),left:0})}))},
+ mvedit(d){const e=E(d),m=e.moves.find(x=>x.id==d.i);form('แก้ไขท่า',fsOf(MVF,m),v=>act('แก้ไขท่า '+m.name,()=>{Object.assign(m,v);m.left=Math.min(m.left||0,+m.cd||0)}))},
+ mvdel(d){const e=E(d),m=e.moves.find(x=>x.id==d.i);cf(`ลบท่า "${m.name}"?`,()=>act(`${e.name} ลบท่า ${m.name}`,()=>e.moves.splice(e.moves.indexOf(m),1)))},
+ mvuse(d){const e=E(d),m=e.moves.find(x=>x.id==d.i),c=+m.cost||0;if(has(e,'frozen'))return toast('ติดสถานะแช่แข็ง ใช้ท่าไม่ได้');if(c>0&&has(e,'seal'))return toast('ติดสถานะผนึกเวท ใช้ท่าที่ต้องใช้ MP ไม่ได้');if((m.left||0)>0)return toast(`ติดคูลดาวน์อีก ${m.left} เทิร์น`);if(e.mp<c)return toast(`MP ไม่พอ (ต้องใช้ ${c} มี ${e.mp})`);
+  const ss=SP[m.sk],n=Math.max(1,+m.sn||3),go=t=>act(`${e.name} ใช้ท่า ${m.name} (ดาเมจ ${m.dmg||'-'}, MP -${c})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{e.mp-=c;m.left=+m.cd||0;if(t)addSt(t,m.sk,n,+m.sv||1)});
+  ss?pick(`${esc(m.name)} | ดาเมจ ${esc(m.dmg||'-')} | MP -${c} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
  ex(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='rpg-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()},
  im(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!n.chars||!n.mons)throw 0;cf('นำเข้าจะแทนที่ข้อมูลปัจจุบันทั้งหมด (ย้อนกลับได้) ต้องการต่อหรือไม่?',()=>act('นำเข้าไฟล์สำรอง',()=>{S=Object.assign({chars:[],mons:[],tpl:[],log:S.log,round:1},n)}))}catch(e){toast('ไฟล์สำรองไม่ถูกต้อง')}};r.readAsText(i.files[0])};i.click()},
  wp(){cf('ล้างข้อมูลทั้งหมดในเครื่องนี้? (ควรส่งออกไฟล์สำรองก่อน)',()=>cf('ยืนยันอีกครั้ง: ล้างทั้งหมดจริงหรือไม่?',()=>{S={chars:[],mons:[],tpl:[],log:[],round:1};H=[];sv();draw()}))}
 };
+const SH='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>';
 const B=(a,t,d,c='')=>`<button class="${c}" data-a="${a}" ${Object.entries(d||{}).map(([k,v])=>`data-${k}="${v}"`).join(' ')}>${t}</button>`;
 const av=e=>e.img?`<img class="av" src="${e.img}" alt="">`:`<div class="av">${esc((e.name||'?')[0])}</div>`;
 const bar=(l,v,m,c)=>`<div class="bar ${c}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i><b>${l} ${v}/${m}</b></div>`;
 function ent(e,k){
  const d={c:e.id,k},o=open.has(e.id);
- let h=`<section class="cd ${k=='m'?'mon':'pl'}"><div class="hd" data-a="tg" data-c="${e.id}">${av(e)}<div><h3>${esc(e.name)}${e.hp<=0?' 💀':''}</h3><small>เกราะ ${eff(e,'armor')} | โจมตี ${eff(e,'atk')}</small></div>${k=='c'?`<span>${o?'▲':'▼'}</span>`:''}</div>`
+ let h=`<section class="cd ${k=='m'?'mon':'pl'}"><div class="hd" data-a="tg" data-c="${e.id}">${av(e)}<div><h3>${esc(e.name)}${e.hp<=0?' 💀':''}</h3><small><span class="ar">${SH}${eff(e,'armor')}</span> | โจมตี ${eff(e,'atk')}</small></div>${k=='c'?`<span>${o?'▲':'▼'}</span>`:''}</div>`
  +bar('HP',e.hp,eff(e,'maxHp'))+(eff(e,'maxMp')?bar('MP',e.mp,eff(e,'maxMp'),'m'):'')
- +(k=='m'&&e.text?`<small>${esc(e.text)}</small>`:'')
- +`<div class="row">${B('dmg','รับดาเมจ',d,'d')}${B('adj','HP ±',{...d,f:'hp'})}${B('adj','MP ±',{...d,f:'mp'})}${B('ed','แก้ไข',d)}${k=='m'?B('tpl','บันทึกแม่แบบ',d):''}${B('del','ลบ',d,'d')}</div>`;
+ +((e.st||[]).length?`<div class="row">${e.st.map(t=>{const P=SP[t.k];return `<button class="ch ${P.c}" data-a="rs" data-c="${e.id}" data-k="${k}" data-i="${t.k}">${P.i} ${P.n} ${t.n}${P.hp?` (-${t.v})`:t.k=='armbreak'?` (-${t.v})`:''}</button>`}).join('')}</div>`:'')+(k=='m'&&e.text?`<small>${esc(e.text)}</small>`:'')
+ +`<div class="row">${B('dmg','รับดาเมจ',d,'d')}${B('adj','HP ±',{...d,f:'hp'})}${B('adj','MP ±',{...d,f:'mp'})}${B('as','สถานะ',d)}${B('ed','แก้ไข',d)}${k=='m'?B('tpl','บันทึกแม่แบบ',d):''}${B('del','ลบ',d,'d')}</div>`;
  if(k=='c'&&o){
   h+=`<div class="sec"><b>การ์ด</b>${B('ak','+ การ์ด',d)}</div>`+(c=>c.cards.map(x=>{const r=!x.left,ok=r&&c.mp>=x.cost,dd={c:c.id,k:'c',i:x.id};
-   return `<div class="it">${av(x)}<div class="gr"><b>${esc(x.name)}</b><small>${x.type=='real'?'การ์ดจริง':'ดิจิทัล'} | ดาเมจ ${esc(x.dmg)} | MP ${x.cost} | CD ${x.cd}</small><small class="${r?'ok':'wt'}">${r?'พร้อมใช้':'รออีก '+x.left+' เทิร์น'}</small></div>${B('uk','ใช้',dd,ok?'p':'p off')}${B('ek','แก้',dd)}${B('dk','ลบ',dd,'d')}</div>`}).join('')||'<div class="emp">ยังไม่มีการ์ด</div>')(e)
-  +`<div class="sec"><b>ไอเท็ม</b>${B('ai','+ ไอเท็ม',d)}</div>`+(e.items.map(x=>{const dd={c:e.id,k:'c',i:x.id},b=[['maxHp','HP'],['maxMp','MP'],['armor','เกราะ'],['atk','โจมตี']].filter(([q])=>+x[q]).map(([q,l])=>`${l} ${x[q]>0?'+':''}${x[q]}`).join(', ');
-   return `<div class="it">${av(x)}<div class="gr"><b>${esc(x.name)}</b><small>${x.kind=='special'?'ความสามารถพิเศษ':'ค่าสถานะ'}${b?' | '+b:''}</small>${x.text?`<small>${esc(x.text)}</small>`:''}</div>${B('wi',x.on?'ถอด':'สวมใส่',dd,x.on?'':'p')}${B('ei','แก้',dd)}${B('di','ลบ',dd,'d')}</div>`}).join('')||'<div class="emp">ยังไม่มีไอเท็ม</div>');
+   return `<div class="it">${av(x)}<div class="gr"><b>${esc(x.name)}</b><small>${x.type=='real'?'การ์ดจริง':'ดิจิทัล'} | ดาเมจ ${esc(x.dmg)} | MP ${x.cost} | CD ${x.cd}</small><small class="${r?'ok':'wt'}">${r?'พร้อมใช้':'รออีก '+x.left+' เทิร์น'} ${stc(x)}</small></div>${B('uk','ใช้',dd,ok?'p':'p off')}${B('ek','แก้',dd)}${B('dk','ลบ',dd,'d')}</div>`}).join('')||'<div class="emp">ยังไม่มีการ์ด</div>')(e)
+  +`<div class="sec"><b>ไอเท็ม</b>${B('ai','+ ไอเท็ม',d)}</div>`+(e.items.map(x=>{const sp=x.kind=='special',dd={c:e.id,k:'c',i:x.id},b=[['maxHp','HP'],['maxMp','MP'],['armor','เกราะ'],['atk','โจมตี']].filter(([q])=>+x[q]).map(([q,l])=>`${l} ${x[q]>0?'+':''}${x[q]}`).join(', ');
+   return `<div class="it">${av(x)}<div class="gr"><b>${esc(x.name)}</b><small>${sp?`ความสามารถพิเศษ | ดาเมจ ${esc(x.dmg||'-')} | MP ${+x.cost||0} | CD ${+x.cd||0}`:'ค่าสถานะ'+(b?' | '+b:'')}</small>${sp?`<small class="${x.left?'wt':'ok'}">${x.left?'รออีก '+x.left+' เทิร์น':'พร้อมใช้'} ${stc(x)}</small>`:''}${x.text?`<small>${esc(x.text)}</small>`:''}</div>${sp?B('us','ใช้',dd,!x.left&&e.mp>=(+x.cost||0)?'p':'p off'):B('wi',x.on?'ถอด':'สวมใส่',dd,x.on?'':'p')}${B('ei','แก้',dd)}${B('di','ลบ',dd,'d')}</div>`}).join('')||'<div class="emp">ยังไม่มีไอเท็ม</div>');
  }
+ if(k=='m')h+=`<div class="sec"><b>ท่าโจมตี</b>${B('mvadd','+ ท่า',d)}</div>`+((e.moves||[]).map(x=>{const dd={c:e.id,k:'m',i:x.id},r=!x.left,ok=r&&e.mp>=(+x.cost||0);return `<div class="it"><div class="gr"><b>${esc(x.name)}</b><small>ดาเมจ ${esc(x.dmg||'-')} | MP ${+x.cost||0} | CD ${+x.cd||0}</small><small class="${r?'ok':'wt'}">${r?'พร้อมใช้':'รออีก '+x.left+' เทิร์น'} ${stc(x)}</small></div>${B('mvuse','ใช้',dd,ok?'p':'p off')}${B('mvedit','แก้',dd)}${B('mvdel','ลบ',dd,'d')}</div>`}).join('')||'<div class="emp">ยังไม่มีท่า กด “+ ท่า”</div>');
  return h+'</section>';
 }
 function draw(){
@@ -148,7 +193,7 @@ function draw(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset);const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;draw();scrollTo(0,0)}});
 $('#un').onclick=undo;
-$('#et').onclick=()=>act('จบเทิร์น '+S.round,()=>{S.round++;S.chars.forEach(c=>c.cards.forEach(k=>k.left=Math.max(0,k.left-1)))});
+$('#et').onclick=()=>act('จบเทิร์น '+S.round,()=>{S.round++;S.chars.forEach(c=>{c.cards.forEach(k=>k.left=Math.max(0,k.left-1));c.items.forEach(i=>i.left=Math.max(0,(i.left||0)-1))});S.mons.forEach(m=>(m.moves||[]).forEach(v=>v.left=Math.max(0,(v.left||0)-1)));[...S.chars,...S.mons].forEach(e=>{if(!e.st)return;const l=[];e.st.forEach(t=>{if(SP[t.k].hp&&e.hp>0){const x=Math.min(e.hp,t.v);e.hp-=x;l.push(SP[t.k].n+' -'+x)}t.n--});e.st=e.st.filter(t=>t.n>0);if(l.length)S.log.unshift({t:now(),m:e.name+' เสีย HP จาก '+l.join(', ')})})});
 draw();
 </script>
 </body>
