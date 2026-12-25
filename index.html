@@ -47,6 +47,7 @@ button.off{opacity:.4}
 .fm input,.fm select,.fm textarea{width:100%;font:inherit;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:9px;margin-top:3px}
 .fm label[hidden]{display:none}
 .x{position:relative;display:inline-block}.x::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:var(--xc);transform:rotate(-40deg);border-radius:1px}
+.rmb{background:var(--pn);border-radius:10px;padding:2px 12px;margin:10px 0}.rmr{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--ln)}.rmr:last-child{border:0}.rmr span{color:var(--mu)}.rmr b{font-weight:600;display:inline-flex;align-items:center;gap:6px}.rmr svg{width:18px;height:18px}
 .pk{border:1px solid var(--ln)!important;border-radius:10px;padding:8px!important;margin-top:6px;cursor:pointer}.pk.on{border:2px solid var(--bl)!important;background:#2c3566}
 .ch svg{width:15px;height:15px}
 .cd{position:relative}
@@ -92,15 +93,20 @@ wet:{n:'เปียกน้ำ',i:IC('<path d="M8 10C8 10 4 14.5 4 17a4 4 0 0 
 lightning:{n:'สายฟ้า',i:IC(BO,'#ffd23f'),c:'sw'},
 frozen:{n:'แช่แข็ง',i:IC('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>','#6aa0ee'),c:'sw'},
 still:{n:'หยุดนิ่ง',i:IC('<path d="M8 20v-7a4 4 0 0 1 8 0v7M6 20h12M12 3v1M3 12h1M20 12h1M5.6 5.6l.7.7M18.4 5.6l-.7.7"/>','#f0b252'),c:'sw'},
-shock:{n:'ช็อตสตั้น',i:IC('<circle cx="12" cy="12" r="10"/>'+BO,'#ffd23f'),c:'sw'},
+stun:{n:'สตั้น',i:IC('<circle cx="12" cy="12" r="10"/>'+BO,'#ffd23f'),c:'sw'},
+shock:{n:'ช็อต',i:IC(BO,'#ffd23f'),c:'sd',pct:10,hide:1},
 burn:{n:'ไฟไหม้',i:IC(FL,'#ef7b72'),c:'sd',hp:1},
 poison:{n:'พิษ',i:IC('<path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-width="3"/>','#6bbf59'),c:'sd',hp:1},
+heal:{n:'รักษา',i:IC('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>','#54c2a4'),c:'sn',heal:1},
+healp:{n:'รักษา %',i:IC('<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>','#54c2a4'),c:'sn',healp:1},
 seal:{n:'ผนึกเวท',i:IC(FL+'<path d="M4 4l16 16"/>','#a66bff'),c:'sw'}};
+if(!S.v){[...(S.chars||[]),...(S.mons||[])].forEach(e=>(e.st||[]).forEach(t=>{if(t.k=='shock')t.k='stun'}));S.v=2}
 [...(S.chars||[]),...(S.mons||[])].forEach(e=>{if(e.st)e.st=e.st.filter(t=>SP[t.k])});
-const LK=['frozen','still','shock'];
+const stRows=(sk,n,v)=>{const P=SP[sk];if(!P)return[];const r=[['สถานะ',P.i+' '+P.n],['จำนวนเทิร์น',n+' เทิร์น']];const t=P.hp?`เสีย HP ${v} ต่อเทิร์น`:P.heal?`รักษา HP ${v} ต่อเทิร์น`:P.healp?`รักษา ${v}% ของ HP สูงสุดต่อเทิร์น`:P.pct?`เสีย ${P.pct}% ของ HP ปัจจุบันต่อเทิร์น`:'';if(t)r.push(['ผล',t]);return r};
+const LK=['frozen','still','stun'];
 const locked=e=>(e.st||[]).find(t=>LK.includes(t.k));
 const phd=(e,k)=>!!(e.ph&&e.ph[k]);
-const SKO=[['','ไม่มี'],...Object.keys(SP).map(k=>[k,SP[k].n])];
+const SKO=[['','ไม่มี'],...Object.keys(SP).filter(k=>!SP[k].hide).map(k=>[k,SP[k].n])];
 const stc=x=>{const P=SP[x.sk];return P?`<span class="ch ${P.c}" style="min-height:0;padding:1px 8px;font-size:.75rem">${P.i} ${P.n} ${Math.max(1,+x.sn||3)}</span>`:''};
 const has=(e,k)=>(e.st||[]).some(t=>t.k==k);
 const now=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
@@ -126,24 +132,18 @@ function form(title,fs,cb){
 function addSt(e,kind,n,v){e.st=e.st||[];const t=e.st.find(x=>x.k==kind);if(t){t.n=Math.max(t.n,n);if(kind=='bleed')t.v+=v}else e.st.push({k:kind,n,v});
  if(kind=='wet')e.st=e.st.filter(x=>x.k!='burn');
  const rm=k=>{e.st=e.st.filter(x=>x.k!=k)},lg=m=>{S.log.unshift({t:now(),m});toast(m)};
- if(has(e,'lightning')&&has(e,'wet')&&(kind=='lightning'||kind=='wet')){e.hp=Math.max(0,e.hp-20);rm('lightning');const z=e.st.find(x=>x.k=='shock');if(z)z.n=Math.max(z.n,1);else e.st.push({k:'shock',n:1,v:0});lg(`ช็อต! ${e.name} เสีย HP 20 และติดช็อตสตั้น 1 เทิร์น`)}
- else if(has(e,'lightning')&&has(e,'burn')&&(kind=='lightning'||kind=='burn')){e.hp=Math.max(0,e.hp-50);rm('lightning');lg(`ระเบิด! ${e.name} เสีย HP 50`)}}
-function pick(sub,cb){const L=[...S.mons.map(e=>['มอนสเตอร์',e]),...S.chars.map(e=>['ตัวละคร',e])];if(!L.length)return toast('ยังไม่มีเป้าหมาย เพิ่มตัวละครหรือมอนสเตอร์ก่อน');
- let sel=null,g='';const d=$('#dlg');
- d.innerHTML=`<div class="fm"><h3>เลือกเป้าหมาย</h3><small style="color:var(--mu);display:flex;align-items:center;gap:5px;flex-wrap:wrap">${sub}</small>${L.map(([t,e],i)=>`${t!=g&&(g=t)?`<label>${t}</label>`:''}<div class="it pk" data-p="${i}">${av(e)}<div class="gr"><b>${esc(e.name)}</b><small>HP ${e.hp}/${eff(e,'maxHp')}</small></div></div>`).join('')}<div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">ยืนยัน</button></div></div>`;
- d.classList.add('on');
- d.querySelectorAll('.pk').forEach(r=>r.onclick=()=>{d.querySelectorAll('.pk').forEach(x=>x.classList.remove('on'));r.classList.add('on');sel=L[+r.dataset.p][1]});
- $('#fx').onclick=()=>d.classList.remove('on');
- $('#fo').onclick=()=>{if(!sel)return toast('เลือกเป้าหมายก่อน');d.classList.remove('on');cb(sel)}}
+ if(has(e,'lightning')&&has(e,'wet')&&(kind=='lightning'||kind=='wet')){rm('lightning');[['stun',1],['shock',3]].forEach(([k,t])=>{const z=e.st.find(x=>x.k==k);if(z)z.n=Math.max(z.n,t);else e.st.push({k,n:t,v:0})});lg(`ช็อต! ${e.name} ติดสตั้น 1 เทิร์น และช็อต 3 เทิร์น`)}
+ else if(has(e,'lightning')&&has(e,'burn')&&(kind=='lightning'||kind=='burn')){const x=Math.min(e.hp,Math.ceil(e.hp*.2));e.hp-=x;rm('lightning');lg(`ระเบิด! ${e.name} เสีย HP ${x} (20% ของ HP ปัจจุบัน)`)}}
+function remind(t,rows,note,cb){const d=$('#dlg');d.innerHTML=`<div class="fm"><h3>${t}</h3><small style="color:var(--mu)">แจ้งฝั่งตรงข้ามให้ทราบก่อน แล้วกดยืนยัน</small><div class="rmb">${rows.map(([a,b])=>`<div class="rmr"><span>${a}</span><b>${b}</b></div>`).join('')}</div><small style="color:var(--mu)">${note}</small><div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">ยืนยัน</button></div></div>`;d.classList.add('on');$('#fx').onclick=()=>d.classList.remove('on');$('#fo').onclick=()=>{d.classList.remove('on');cb()}}
 function cf(m,cb){const d=$('#dlg');d.innerHTML=`<div class="fm"><h3>${esc(m)}</h3><div class="row"><button id="fx">ยกเลิก</button><button class="p" id="fo">ยืนยัน</button></div></div>`;d.classList.add('on');$('#fx').onclick=()=>d.classList.remove('on');$('#fo').onclick=()=>{d.classList.remove('on');cb()}}
 function ask(t,cb){form(t,[{k:'v',l:'ตัวเลข',t:'number',v:''}],r=>cb(r.v))}
 const fsOf=(a,o)=>a.map(([k,l,t,x,g])=>({k,l,t,o:x,v:o[k],g}));
 const EF=[['name','ชื่อ'],['img','รูปภาพ','img'],['hp','HP ปัจจุบัน','number'],['maxHp','HP สูงสุด','number'],['mp','MP ปัจจุบัน','number'],['maxMp','MP สูงสุด','number'],['armor','เกราะ','number'],['atk','พลังโจมตี','number']];
 const MF=[...EF,['text','ความสามารถพิเศษ','area']];
-const CF=[['name','ชื่อการ์ด'],['img','รูปภาพ','img'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number'],['type','ประเภท','sel',[['digital','การ์ดดิจิทัล'],['real','การ์ดจริง']]]];
-const IF=[['name','ชื่อไอเท็ม'],['img','รูปภาพ','img'],['kind','ชนิด','sel',[['stat','เพิ่มค่าสถานะ (สวมใส่/ถอด)'],['special','ความสามารถพิเศษ (ใช้เหมือนการ์ดเวทมนต์)']]],['maxHp','+ HP สูงสุด','number',null,'stat'],['maxMp','+ MP สูงสุด','number',null,'stat'],['armor','+ เกราะ','number',null,'stat'],['atk','+ พลังโจมตี','number',null,'stat'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)','text',null,'special'],['cost','ค่าใช้ MP','number',null,'special'],['cd','คูลดาวน์ (เทิร์น)','number',null,'special'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO,'special'],['sn','จำนวนเทิร์นของสถานะ','number',null,'special'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number',null,'special'],['text','คำอธิบาย','area']];
-const MVF=[['name','ชื่อท่า'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสียต่อเทิร์น หรือเกราะที่ลด)','number']];
-const CHF=[...EF,['mg','มานาที่ได้ต่อเทิร์น','number']];
+const CF=[['name','ชื่อการ์ด'],['img','รูปภาพ','img'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสีย/รักษาต่อเทิร์น หรือเปอร์เซ็นต์ถ้าเลือกรักษา %)','number'],['type','ประเภท','sel',[['digital','การ์ดดิจิทัล'],['real','การ์ดจริง']]]];
+const IF=[['name','ชื่อไอเท็ม'],['img','รูปภาพ','img'],['kind','ชนิด','sel',[['stat','เพิ่มค่าสถานะ (สวมใส่/ถอด)'],['special','ความสามารถพิเศษ (ใช้เหมือนการ์ดเวทมนต์)']]],['maxHp','+ HP สูงสุด','number',null,'stat'],['maxMp','+ MP สูงสุด','number',null,'stat'],['armor','+ เกราะ','number',null,'stat'],['atk','+ พลังโจมตี','number',null,'stat'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)','text',null,'special'],['cost','ค่าใช้ MP','number',null,'special'],['cd','คูลดาวน์ (เทิร์น)','number',null,'special'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO,'special'],['sn','จำนวนเทิร์นของสถานะ','number',null,'special'],['sv','ค่า (HP ที่เสีย/รักษาต่อเทิร์น หรือเปอร์เซ็นต์ถ้าเลือกรักษา %)','number',null,'special'],['text','คำอธิบาย','area']];
+const MVF=[['name','ชื่อท่า'],['dmg','ความเสียหาย (เช่น 5 หรือ 2d6)'],['cost','ค่าใช้ MP','number'],['cd','คูลดาวน์ (เทิร์น)','number'],['sk','ทำให้เป้าหมายติดสถานะ (ไม่ใส่ก็ได้)','sel',SKO],['sn','จำนวนเทิร์นของสถานะ','number'],['sv','ค่า (HP ที่เสีย/รักษาต่อเทิร์น หรือเปอร์เซ็นต์ถ้าเลือกรักษา %)','number']];
+const CHF=[...EF.filter(f=>f[0]!='armor'),['mg','มานาที่ได้ต่อเทิร์น','number']];
 const E=d=>(d.k=='m'?S.mons:S.chars).find(x=>x.id==d.c);
 const num=p=>{if(p===null)return null;const v=parseFloat(p);return isNaN(v)?null:v};
 const fit=e=>{e.hp=Math.min(e.hp,eff(e,'maxHp'));e.mp=Math.min(e.mp,eff(e,'maxMp'))};
@@ -154,7 +154,7 @@ const A={
  am(){form('มอนสเตอร์ใหม่',fsOf(MF,{name:'',hp:30,maxHp:30,mp:0,maxMp:0,armor:0,atk:3,text:''}),v=>act('เพิ่มมอนสเตอร์ '+v.name,()=>S.mons.push({...v,name:nm(v.name,S.mons),id:uid()})))},
  ed(d){const e=E(d);form('แก้ไข '+esc(e.name),fsOf(d.k=='m'?MF:CHF,e),v=>act('แก้ไข '+e.name,()=>{Object.assign(e,v);fit(e)}))},
  del(d){const e=E(d);cf(`ลบ "${e.name}" ใช่หรือไม่? (ย้อนกลับได้ด้วยปุ่ม ย้อน)`,()=>act('ลบ '+e.name,()=>{const L=d.k=='m'?S.mons:S.chars;L.splice(L.indexOf(e),1)}))},
- dmg(d){const e=E(d),a=eff(e,'armor');ask(`ดาเมจที่ได้รับ (เกราะ ${a} จะหักให้อัตโนมัติ)`,v=>{const r=Math.max(0,v-a);act(`${e.name} รับดาเมจ ${v} (เกราะกัน ${v-r}) เสีย HP ${Math.min(r,e.hp)}`,()=>{e.hp=Math.max(0,e.hp-r)})})},
+ dmg(d){const e=E(d),a=eff(e,'armor');ask(`ดาเมจที่ได้รับ${a?` (เกราะ ${a} จะหักให้อัตโนมัติ)`:''}`,v=>{const r=Math.max(0,v-a);act(`${e.name} รับดาเมจ ${v} (เกราะกัน ${v-r}) เสีย HP ${Math.min(r,e.hp)}`,()=>{e.hp=Math.max(0,e.hp-r)})})},
  adj(d){const e=E(d),f=d.f,F=f.toUpperCase();form('ปรับ '+F,[{k:'v',l:'จำนวน',t:'number',v:''},{k:'op',l:'การปรับ',t:'sel',o:[['+','เพิ่ม'],['-','ลด']],v:'+'}],r=>{const v=r.op=='-'?-r.v:r.v;act(`${e.name} ${F} ${v>0?'+':''}${v}`,()=>{e[f]=Math.max(0,Math.min(eff(e,MX[f]),e[f]+v))})})},
  tpl(d){const e=E(d);act('บันทึกแม่แบบ '+e.name,()=>{const t=JSON.parse(JSON.stringify(e));delete t.id;t.hp=t.maxHp;t.mp=t.maxMp;t.st=[];(t.moves||[]).forEach(v=>v.left=0);S.tpl.push({...t,name:e.name.replace(/ #\d+$/,''),id:uid()})})},
  sp(d){const t=S.tpl.find(x=>x.id==d.i);act('เรียก '+t.name+' ลงสนาม',()=>{const m=JSON.parse(JSON.stringify(t));delete m.id;S.mons.push({...m,name:nm(t.name,S.mons),id:uid()})})},
@@ -162,24 +162,24 @@ const A={
  ak(d){const c=E(d);form('การ์ดใหม่',fsOf(CF,{name:'',dmg:'1',cost:0,cd:0,type:'digital',sk:'',sn:3,sv:1}),v=>act(`${c.name} เพิ่มการ์ด ${v.name}`,()=>c.cards.push({...v,id:uid(),left:0})))},
  ek(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);form('แก้ไขการ์ด',fsOf(CF,k),v=>act('แก้ไขการ์ด '+k.name,()=>{Object.assign(k,v);k.left=Math.min(k.left,k.cd)}))},
  dk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);cf(`ลบการ์ด "${k.name}"?`,()=>act(`${c.name} ลบการ์ด ${k.name}`,()=>c.cards.splice(c.cards.indexOf(k),1)))},
- uk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i);if(locked(c))return toast(`ติด${SP[locked(c).k].n} ทำอะไรไม่ได้`);if(has(c,'seal'))return toast('ติดผนึกเวท ใช้การ์ดสกิลไม่ได้');if(phd(c,'c'))return toast('ใช้เฟสการ์ดไปแล้ว รอเทิร์นหน้า');if(k.left>0)return toast(`ติดคูลดาวน์อีก ${k.left} เทิร์น`);if(c.mp<k.cost)return toast(`MP ไม่พอ (ต้องใช้ ${k.cost} มี ${c.mp})`);
-  const ss=SP[k.sk],n=Math.max(1,+k.sn||3),go=t=>act(`${c.name} ใช้การ์ด ${k.name} (ดาเมจ ${k.dmg}, MP -${k.cost})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{c.mp-=k.cost;k.left=k.cd;(c.ph=c.ph||{}).c=1;if(t)addSt(t,k.sk,n,+k.sv||1)});
-  ss?pick(`${esc(k.name)} | ดาเมจ ${esc(k.dmg)} | MP -${k.cost} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
+ uk(d){const c=E(d),k=c.cards.find(x=>x.id==d.i),L=locked(c);if(L)return toast(`ติด${SP[L.k].n} ทำอะไรไม่ได้`);if(has(c,'seal'))return toast('ติดผนึกเวท ใช้การ์ดสกิลไม่ได้');if(phd(c,'c'))return toast('ใช้เฟสการ์ดไปแล้ว รอเทิร์นหน้า');if(k.left>0)return toast(`ติดคูลดาวน์อีก ${k.left} เทิร์น`);if(c.mp<k.cost)return toast(`MP ไม่พอ (ต้องใช้ ${k.cost} มี ${c.mp})`);
+  const ss=SP[k.sk],n=Math.max(1,+k.sn||3);
+  remind('ใช้การ์ด '+esc(k.name),[...stRows(k.sk,n,+k.sv||1),['ดาเมจ',esc(k.dmg||'-')]],`กดยืนยันแล้ว หัก MP ${k.cost} เริ่มคูลดาวน์ ${+k.cd||0} เทิร์น และนับว่าใช้เฟสการ์ด`,()=>act(`${c.name} ใช้การ์ด ${k.name} (ดาเมจ ${k.dmg||'-'}, MP -${k.cost})${ss?` ติด${ss.n} ${n} เทิร์น`:''}`,()=>{c.mp-=k.cost;k.left=k.cd;(c.ph=c.ph||{}).c=1}))},
  ai(d){const c=E(d);form('ไอเท็มใหม่',fsOf(IF,{name:'',img:'',kind:'stat',maxHp:0,maxMp:0,armor:0,atk:0,dmg:'',cost:0,cd:0,sk:'',sn:3,sv:1,text:''}),v=>act(`${c.name} เพิ่มไอเท็ม ${v.name}`,()=>c.items.push({...v,id:uid(),on:false,left:0})))},
  ei(d){const c=E(d),i=c.items.find(x=>x.id==d.i);form('แก้ไขไอเท็ม',fsOf(IF,i),v=>act('แก้ไขไอเท็ม '+i.name,()=>{Object.assign(i,v);i.left=Math.min(i.left||0,+i.cd||0);fit(c)}))},
  di(d){const c=E(d),i=c.items.find(x=>x.id==d.i);cf(`ลบไอเท็ม "${i.name}"?`,()=>act(`${c.name} ลบไอเท็ม ${i.name}`,()=>{c.items.splice(c.items.indexOf(i),1);fit(c)}))},
  wi(d){const c=E(d),i=c.items.find(x=>x.id==d.i);if(locked(c))return toast(`ติด${SP[locked(c).k].n} ทำอะไรไม่ได้`);act(`${c.name} ${i.on?'ถอด':'สวมใส่'} ${i.name}`,()=>{i.on=!i.on;fit(c)})},
- us(d){const c=E(d),i=c.items.find(x=>x.id==d.i),m=+i.cost||0;if(locked(c))return toast(`ติด${SP[locked(c).k].n} ทำอะไรไม่ได้`);if(phd(c,'i'))return toast('ใช้เฟสไอเท็มไปแล้ว รอเทิร์นหน้า');if((i.left||0)>0)return toast(`ติดคูลดาวน์อีก ${i.left} เทิร์น`);if(c.mp<m)return toast(`MP ไม่พอ (ต้องใช้ ${m} มี ${c.mp})`);
-  const ss=SP[i.sk],n=Math.max(1,+i.sn||3),go=t=>act(`${c.name} ใช้ความสามารถ ${i.name} (ดาเมจ ${i.dmg||'-'}, MP -${m})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{c.mp-=m;i.left=+i.cd||0;(c.ph=c.ph||{}).i=1;if(t)addSt(t,i.sk,n,+i.sv||1)});
-  ss?pick(`${esc(i.name)} | ดาเมจ ${esc(i.dmg||'-')} | MP -${m} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
- as(d){const e=E(d);form('เพิ่มสถานะให้ '+esc(e.name),[{k:'kind',l:'สถานะ',t:'sel',o:Object.keys(SP).map(k=>[k,SP[k].n]),v:'bleed'},{k:'n',l:'จำนวนเทิร์น',t:'number',v:3},{k:'v',l:'ค่า (HP ที่เสียต่อเทิร์น ใช้กับเลือดออก ไฟไหม้ พิษ)',t:'number',v:1}],r=>{const P=SP[r.kind],n=Math.max(1,r.n);act(`${e.name} ติดสถานะ${P.n} ${n} เทิร์น`,()=>addSt(e,r.kind,n,r.v))})},
+ us(d){const c=E(d),i=c.items.find(x=>x.id==d.i),m=+i.cost||0,L=locked(c);if(L)return toast(`ติด${SP[L.k].n} ทำอะไรไม่ได้`);if(phd(c,'i'))return toast('ใช้เฟสไอเท็มไปแล้ว รอเทิร์นหน้า');if((i.left||0)>0)return toast(`ติดคูลดาวน์อีก ${i.left} เทิร์น`);if(c.mp<m)return toast(`MP ไม่พอ (ต้องใช้ ${m} มี ${c.mp})`);
+  const ss=SP[i.sk],n=Math.max(1,+i.sn||3);
+  remind('ใช้ความสามารถ '+esc(i.name),[...stRows(i.sk,n,+i.sv||1),['ดาเมจ',esc(i.dmg||'-')]],`กดยืนยันแล้ว หัก MP ${m} เริ่มคูลดาวน์ ${+i.cd||0} เทิร์น และนับว่าใช้เฟสไอเท็ม`,()=>act(`${c.name} ใช้ความสามารถ ${i.name} (ดาเมจ ${i.dmg||'-'}, MP -${m})${ss?` ติด${ss.n} ${n} เทิร์น`:''}`,()=>{c.mp-=m;i.left=+i.cd||0;(c.ph=c.ph||{}).i=1}))},
+ as(d){const e=E(d);form('เพิ่มสถานะให้ '+esc(e.name),[{k:'kind',l:'สถานะ',t:'sel',o:Object.keys(SP).filter(k=>!SP[k].hide).map(k=>[k,SP[k].n]),v:'bleed'},{k:'n',l:'จำนวนเทิร์น',t:'number',v:3},{k:'v',l:'ค่า (HP ที่เสีย/รักษาต่อเทิร์น หรือเปอร์เซ็นต์ถ้าเลือกรักษา %)',t:'number',v:1}],r=>{const P=SP[r.kind],n=Math.max(1,r.n);act(`${e.name} ติดสถานะ${P.n} ${n} เทิร์น`,()=>addSt(e,r.kind,n,r.v))})},
  rs(d){const e=E(d),P=SP[d.i];cf(`เอาสถานะ "${P.n}" ออกจาก ${e.name}?`,()=>act(`${e.name} หายจากสถานะ${P.n}`,()=>{e.st=e.st.filter(x=>x.k!=d.i)}))},
  mvadd(d){const e=E(d);form('ท่าใหม่ของ '+esc(e.name),fsOf(MVF,{name:'',dmg:'1',cost:0,cd:0,sk:'',sn:3,sv:1}),v=>act(`${e.name} เพิ่มท่า ${v.name}`,()=>{(e.moves=e.moves||[]).push({...v,id:uid(),left:0})}))},
  mvedit(d){const e=E(d),m=e.moves.find(x=>x.id==d.i);form('แก้ไขท่า',fsOf(MVF,m),v=>act('แก้ไขท่า '+m.name,()=>{Object.assign(m,v);m.left=Math.min(m.left||0,+m.cd||0)}))},
  mvdel(d){const e=E(d),m=e.moves.find(x=>x.id==d.i);cf(`ลบท่า "${m.name}"?`,()=>act(`${e.name} ลบท่า ${m.name}`,()=>e.moves.splice(e.moves.indexOf(m),1)))},
- mvuse(d){const e=E(d),m=e.moves.find(x=>x.id==d.i),c=+m.cost||0;if(locked(e))return toast(`ติด${SP[locked(e).k].n} ทำอะไรไม่ได้`);if(c>0&&has(e,'seal'))return toast('ติดสถานะผนึกเวท ใช้ท่าที่ต้องใช้ MP ไม่ได้');if((m.left||0)>0)return toast(`ติดคูลดาวน์อีก ${m.left} เทิร์น`);if(e.mp<c)return toast(`MP ไม่พอ (ต้องใช้ ${c} มี ${e.mp})`);
-  const ss=SP[m.sk],n=Math.max(1,+m.sn||3),go=t=>act(`${e.name} ใช้ท่า ${m.name} (ดาเมจ ${m.dmg||'-'}, MP -${c})${t?` ติด${ss.n}ให้ ${t.name} ${n} เทิร์น`:''}`,()=>{e.mp-=c;m.left=+m.cd||0;if(t)addSt(t,m.sk,n,+m.sv||1)});
-  ss?pick(`${esc(m.name)} | ดาเมจ ${esc(m.dmg||'-')} | MP -${c} | ${ss.i} ติด${ss.n} ${n} เทิร์น`,go):go()},
+ mvuse(d){const e=E(d),m=e.moves.find(x=>x.id==d.i),c=+m.cost||0,L=locked(e);if(L)return toast(`ติด${SP[L.k].n} ทำอะไรไม่ได้`);if(c>0&&has(e,'seal'))return toast('ติดสถานะผนึกเวท ใช้ท่าที่ต้องใช้ MP ไม่ได้');if((m.left||0)>0)return toast(`ติดคูลดาวน์อีก ${m.left} เทิร์น`);if(e.mp<c)return toast(`MP ไม่พอ (ต้องใช้ ${c} มี ${e.mp})`);
+  const ss=SP[m.sk],n=Math.max(1,+m.sn||3);
+  remind('ใช้ท่า '+esc(m.name),[...stRows(m.sk,n,+m.sv||1),['ดาเมจ',esc(m.dmg||'-')]],`กดยืนยันแล้ว หัก MP ${c} และเริ่มคูลดาวน์ ${+m.cd||0} เทิร์น`,()=>act(`${e.name} ใช้ท่า ${m.name} (ดาเมจ ${m.dmg||'-'}, MP -${c})${ss?` ติด${ss.n} ${n} เทิร์น`:''}`,()=>{e.mp-=c;m.left=+m.cd||0}))},
  ph(d){const e=E(d),f=d.f,n=PI[f][0];if(locked(e))return toast('ติดสถานะ ทำอะไรไม่ได้');if(phd(e,f))return toast(`เฟส${n}เสร็จแล้ว`);const go=()=>act(`${e.name} จบเฟส${n}`,()=>{(e.ph=e.ph||{})[f]=1});f=='w'?go():cf(`จบเฟส${n} โดยไม่ใช้ใช่หรือไม่?`,go)},
  ex(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='rpg-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()},
  im(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!n.chars||!n.mons)throw 0;cf('นำเข้าจะแทนที่ข้อมูลปัจจุบันทั้งหมด (ย้อนกลับได้) ต้องการต่อหรือไม่?',()=>act('นำเข้าไฟล์สำรอง',()=>{S=Object.assign({chars:[],mons:[],tpl:[],log:S.log,round:1},n)}))}catch(e){toast('ไฟล์สำรองไม่ถูกต้อง')}};r.readAsText(i.files[0])};i.click()},
@@ -194,9 +194,9 @@ const av=e=>e.img?`<img class="av" src="${e.img}" alt="">`:`<div class="av">${es
 const bar=(l,v,m,c)=>`<div class="bar ${c}"><i style="width:${m?Math.max(0,Math.min(100,v/m*100)):0}%"></i><b>${l} ${v}/${m}</b></div>`;
 function ent(e,k){
  const d={c:e.id,k},o=open.has(e.id);
- let h=`<section class="cd ${k=='m'?'mon':'pl'}">${POP[e.id]?`<span class="mpop">✦ มานา +${POP[e.id]}</span>`:''}<div class="hd" data-a="tg" data-c="${e.id}">${av(e)}<div><h3>${esc(e.name)}${e.hp<=0?' 💀':''}</h3><small><span class="ar">${SH}${eff(e,'armor')}</span> | โจมตี ${eff(e,'atk')}</small></div>${k=='c'?`<span>${o?'▲':'▼'}</span>`:''}</div>`
+ let h=`<section class="cd ${k=='m'?'mon':'pl'}">${POP[e.id]?`<span class="mpop">✦ มานา +${POP[e.id]}</span>`:''}<div class="hd" data-a="tg" data-c="${e.id}">${av(e)}<div><h3>${esc(e.name)}${e.hp<=0?' 💀':''}</h3><small>${k=='m'||eff(e,'armor')?`<span class="ar">${SH}${eff(e,'armor')}</span> | `:''}โจมตี ${eff(e,'atk')}</small></div>${k=='c'?`<span>${o?'▲':'▼'}</span>`:''}</div>`
  +bar('HP',e.hp,eff(e,'maxHp'))+(eff(e,'maxMp')?bar('MP',e.mp,eff(e,'maxMp'),'m'):'')
- +((e.st||[]).length?`<div class="row">${e.st.map(t=>{const P=SP[t.k];return `<button class="ch ${P.c}" data-a="rs" data-c="${e.id}" data-k="${k}" data-i="${t.k}">${P.i} ${P.n} ${t.n}${P.hp?` (-${t.v})`:''}</button>`}).join('')}</div>`:'')+lockH(e)+(k=='c'?phH(e):'')+(k=='m'&&e.text?`<small>${esc(e.text)}</small>`:'')
+ +((e.st||[]).length?`<div class="row">${e.st.map(t=>{const P=SP[t.k];return `<button class="ch ${P.c}" data-a="rs" data-c="${e.id}" data-k="${k}" data-i="${t.k}">${P.i} ${P.n} ${t.n}${P.pct?` (-${P.pct}%)`:P.hp?` (-${t.v})`:P.heal?` (+${t.v})`:P.healp?` (+${t.v}%)`:''}</button>`}).join('')}</div>`:'')+lockH(e)+(k=='c'?phH(e):'')+(k=='m'&&e.text?`<small>${esc(e.text)}</small>`:'')
  +`<div class="row">${B('dmg','รับดาเมจ',d,'d')}${B('adj','HP ±',{...d,f:'hp'})}${B('adj','MP ±',{...d,f:'mp'})}${B('as','สถานะ',d)}${B('ed','แก้ไข',d)}${k=='m'?B('tpl','บันทึกแม่แบบ',d):''}${B('del','ลบ',d,'d')}</div>`;
  if(k=='c'&&o){
   h+=`<div class="sec"><b>การ์ด</b>${B('ak','+ การ์ด',d)}</div>`+(c=>c.cards.map(x=>{const r=!x.left,ok=r&&c.mp>=x.cost,dd={c:c.id,k:'c',i:x.id};
@@ -220,7 +220,7 @@ function draw(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset);const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;draw();scrollTo(0,0)}});
 $('#un').onclick=undo;
-$('#et').onclick=()=>act('จบเทิร์น '+S.round,()=>{S.round++;S.chars.forEach(c=>{c.cards.forEach(k=>k.left=Math.max(0,k.left-1));c.items.forEach(i=>i.left=Math.max(0,(i.left||0)-1));c.ph={};const a=Math.min(Math.max(0,+c.mg||0),Math.max(0,eff(c,'maxMp')-c.mp));if(a>0){c.mp+=a;POP[c.id]=a}});S.mons.forEach(m=>(m.moves||[]).forEach(v=>v.left=Math.max(0,(v.left||0)-1)));[...S.chars,...S.mons].forEach(e=>{if(!e.st)return;const l=[];e.st.forEach(t=>{if(SP[t.k].hp&&e.hp>0){const x=Math.min(e.hp,t.v);e.hp-=x;l.push(SP[t.k].n+' -'+x)}t.n--});e.st=e.st.filter(t=>t.n>0);if(l.length)S.log.unshift({t:now(),m:e.name+' เสีย HP จาก '+l.join(', ')})})});
+$('#et').onclick=()=>act('จบเทิร์น '+S.round,()=>{S.round++;S.chars.forEach(c=>{c.cards.forEach(k=>k.left=Math.max(0,k.left-1));c.items.forEach(i=>i.left=Math.max(0,(i.left||0)-1));c.ph={};const a=Math.min(Math.max(0,+c.mg||0),Math.max(0,eff(c,'maxMp')-c.mp));if(a>0){c.mp+=a;POP[c.id]=a}});S.mons.forEach(m=>(m.moves||[]).forEach(v=>v.left=Math.max(0,(v.left||0)-1)));[...S.chars,...S.mons].forEach(e=>{if(!e.st)return;const l=[],lh=[];e.st.forEach(t=>{const P=SP[t.k];if((P.hp||P.pct)&&e.hp>0){const x=P.pct?Math.min(e.hp,Math.ceil(e.hp*P.pct/100)):Math.min(e.hp,t.v);e.hp-=x;l.push(P.n+' -'+x)}if((P.heal||P.healp)&&e.hp>0){const mx=eff(e,'maxHp'),x=Math.max(0,Math.min(mx-e.hp,P.healp?Math.ceil(mx*t.v/100):t.v));e.hp+=x;lh.push(P.n+' +'+x)}t.n--});e.st=e.st.filter(t=>t.n>0);if(l.length)S.log.unshift({t:now(),m:e.name+' เสีย HP จาก '+l.join(', ')});if(lh.length)S.log.unshift({t:now(),m:e.name+' ฟื้น HP จาก '+lh.join(', ')})})});
 draw();
 </script>
 </body>
